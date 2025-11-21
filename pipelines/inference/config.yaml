@@ -1,0 +1,9 @@
+
+inference_data:
+  unclean_markers: 'inference_db/C3D'
+  marker_config: 'inference_db/CSV'
+  gaps: 'inference_db/Gaps'
+
+inference:
+  folder: 'inferenced'
+  output: 'inferenced_markers.npz'

@@ -1,0 +1,3 @@
+inference:
+  folder: 'inferenced'
+  output: 'inferenced_markers.npz'

@@ -1,0 +1,258 @@
+schema: '2.0'
+stages:
+  make_copy:
+    cmd: mkdir processed_data/all_anim/inference_loop; cp -r processed_data/all_anim/inference/*
+      processed_data/all_anim/inference_loop; rm -r processed_data/all_anim/inference_loop//data/ds;
+      rm -r processed_data/all_anim/inference_loop/data/z; rm -r processed_data/all_anim/inference_loop/data/unclean_markers.npz;
+      rm -r processed_data/all_anim/inference_loop/local_reference; rm -r processed_data/all_anim/inference_loop/outliers_removed;
+      rm -r processed_data/all_anim/inference_loop/data/F.npz; cp processed_data/all_anim/inference/global_reference/markers.npz
+      processed_data/all_anim/inference_loop/data/unclean_markers.npz
+    deps:
+    - path: processed_data/all_anim/inference/data/characters.npz
+      md5: 8b21111f316c0361490ec3bc1f8495e5
+      size: 237
+    - path: processed_data/all_anim/inference/data/gaps.npz
+      md5: 25921fda67ccaa70909d6c86bd96baf4
+      size: 9501
+    - path: processed_data/all_anim/inference/global_reference/markers.npz
+      md5: 64e98c99736c6428494a8d7f4ba91910
+      size: 9745922
+    - path: processed_data/all_anim/inference/outlier_detection/d_reference.npz
+      md5: a7484f52a8fa4b0404f15fd21a9ee94a
+      size: 8378
+    - path: processed_data/all_anim/inference/outlier_detection/outliers.npz
+      md5: 3639faf3efe953b3be967264e0f15b05
+      size: 3496
+    - path: processed_data/all_anim/inference/z_hat.npz
+      md5: c275149bbe5c7f95a63af798362e7853
+      size: 88754
+    params:
+      params.yaml:
+        general.output_folder: processed_data
+        version: all_anim
+    outs:
+    - path: processed_data/all_anim/inference_loop/data/characters.npz
+      md5: 8b21111f316c0361490ec3bc1f8495e5
+      size: 237
+    - path: processed_data/all_anim/inference_loop/data/gaps.npz
+      md5: 25921fda67ccaa70909d6c86bd96baf4
+      size: 9501
+    - path: processed_data/all_anim/inference_loop/data/unclean_markers.npz
+      md5: 64e98c99736c6428494a8d7f4ba91910
+      size: 9745922
+    - path: processed_data/all_anim/inference_loop/outlier_detection/d_reference.npz
+      md5: a7484f52a8fa4b0404f15fd21a9ee94a
+      size: 8378
+    - path: processed_data/all_anim/inference_loop/outlier_detection/outliers.npz
+      md5: 3639faf3efe953b3be967264e0f15b05
+      size: 3496
+    - path: processed_data/all_anim/inference_loop/z_hat.npz
+      md5: c275149bbe5c7f95a63af798362e7853
+      size: 88754
+  get_root_motion:
+    cmd: python source/get_root_motion.py inference_loop rigid_body.npz unclean_markers.npz
+      train
+    deps:
+    - path: T-Pose.bvh
+      md5: de5517c4172176dd16cb82dc9aa24178
+      size: 408445
+    - path: T-Pose.c3d
+      md5: 51fc6dba1f00b87259ae073114bcec30
+      size: 580544
+    - path: processed_data/all_anim/inference_loop/data/unclean_markers.npz
+      md5: 64e98c99736c6428494a8d7f4ba91910
+      size: 9745922
+    - path: processed_data/all_anim/train/data/rigid_body.npz
+      md5: 12350631a01dad4d2486a3960a6f19be
+      size: 365
+    - path: source/get_root_motion.py
+      md5: fc5ebb60125acff3a6f49948d37487b8
+      size: 1665
+    - path: source/loader.py
+      md5: 416c867ae088dd6189c1161cde6310fb
+      size: 6837
+    - path: source/rigid_body_fitting.py
+      md5: 825aa19ea80f358d3356c646c531955c
+      size: 5013
+    - path: source/transform.py
+      md5: ad951a56535221c0e03a3b0a85015773
+      size: 8713
+    params:
+      params.yaml:
+        convert_to_global.global_markers: markers.npz
+        database.t_pose_joints: T-Pose.bvh
+        database.t_pose_markers: T-Pose.c3d
+        general.data_folder: data
+        general.output_folder: processed_data
+        get_rigid_body.rigid_body: rigid_body.npz
+        get_root_motion.F: F.npz
+        version: all_anim
+    outs:
+    - path: processed_data/all_anim/inference_loop/data/F.npz
+      md5: 7e5a75600359b920293f3448933dfe10
+      size: 977096
+  markers_to_local:
+    cmd: python source/convert_to_local.py inference_loop data/unclean_markers.npz
+      F.npz unclean_markers.npz
+    deps:
+    - path: processed_data/all_anim/inference_loop/data/F.npz
+      md5: 7e5a75600359b920293f3448933dfe10
+      size: 977096
+    - path: processed_data/all_anim/inference_loop/data/unclean_markers.npz
+      md5: 64e98c99736c6428494a8d7f4ba91910
+      size: 9745922
+    - path: source/convert_to_local.py
+      md5: f8545714f10ecf21bab3840ef59b81c4
+      size: 1337
+    - path: source/transform.py
+      md5: ad951a56535221c0e03a3b0a85015773
+      size: 8713
+    params:
+      params.yaml:
+        convert_to_global.global_markers: markers.npz
+        convert_to_local.folder: local_reference
+        general.data_folder: data
+        general.output_folder: processed_data
+        generate_data.unclean_markers: unclean_markers.npz
+        get_root_motion.F: F.npz
+        version: all_anim
+    outs:
+    - path: processed_data/all_anim/inference_loop/local_reference/unclean_markers.npz
+      md5: f45bee9b0cbd3511ebeee6fc81e650cb
+      size: 15068693
+  inference:
+    cmd: python source/inference_pytorch_unet.py local_reference/unclean_markers.npz
+      z_hat.npz data/characters.npz inference_loop
+    deps:
+    - path: models/all_anim
+      md5: 36b41adef5191076093874154533e6d2.dir
+      size: 44759099
+      nfiles: 5
+    - path: processed_data/all_anim/inference_loop/data/characters.npz
+      md5: 8b21111f316c0361490ec3bc1f8495e5
+      size: 237
+    - path: processed_data/all_anim/inference_loop/local_reference/unclean_markers.npz
+      md5: f45bee9b0cbd3511ebeee6fc81e650cb
+      size: 15068693
+    - path: processed_data/all_anim/inference_loop/z_hat.npz
+      md5: c275149bbe5c7f95a63af798362e7853
+      size: 88754
+    - path: scalers/all_anim
+      md5: e1814a65048a3008dec70e332abb4d2b.dir
+      size: 214662
+      nfiles: 20
+    - path: source/inference_pytorch_unet.py
+      md5: 4ac82f311266ef6175d3480029b6a7d8
+      size: 7669
+    params:
+      params.yaml:
+        convert_to_local.local_markers: unclean_markers.npz
+        general.data_folder: data
+        general.models_folder: models
+        general.output_folder: processed_data
+        general.scaler_folder: scalers
+        generate_data.characters: characters.npz
+        pre_weighted_local.z_hat: z_hat.npz
+        version: all_anim
+      pipelines/inference/config.yaml:
+        inference.folder: inferenced
+        inference.output: inferenced_markers.npz
+    outs:
+    - path: processed_data/all_anim/inference_loop/inferenced/inferenced_markers.npz
+      md5: b920e93a3c868a634adcc71e4a4429e8
+      size: 15243731
+  outlier_replacement:
+    cmd: python source/outlier_replacement.py inference_loop characters.npz local_reference/unclean_markers.npz
+      outlier_detection/outliers.npz inferenced/inferenced_markers.npz
+    deps:
+    - path: processed_data/all_anim/inference_loop/data/characters.npz
+      md5: 8b21111f316c0361490ec3bc1f8495e5
+      size: 237
+    - path: processed_data/all_anim/inference_loop/inferenced/inferenced_markers.npz
+      md5: b920e93a3c868a634adcc71e4a4429e8
+      size: 15243731
+    - path: processed_data/all_anim/inference_loop/local_reference/unclean_markers.npz
+      md5: f45bee9b0cbd3511ebeee6fc81e650cb
+      size: 15068693
+    - path: processed_data/all_anim/inference_loop/outlier_detection/outliers.npz
+      md5: 3639faf3efe953b3be967264e0f15b05
+      size: 3496
+    - path: source/outlier_replacement.py
+      md5: 1166cb65d6553c2b8b0d6f00f9db8ed8
+      size: 1967
+    params:
+      params.yaml:
+        convert_to_local.local_markers: unclean_markers.npz
+        general.data_folder: data
+        general.output_folder: processed_data
+        generate_data.characters: characters.npz
+        outlier_detection.outliers: outliers.npz
+        outlier_replacement.folder: replacement
+        outlier_replacement.markers: replaced_markers.npz
+        version: all_anim
+      pipelines/inference/config.yaml:
+        inference.output: inferenced_markers.npz
+    outs:
+    - path: processed_data/all_anim/inference_loop/replacement/replaced_markers.npz
+      md5: 62056983c445a320a84c98bbb87dc941
+      size: 15079134
+  filter:
+    cmd: python source/advanced_filter.py inference_loop replacement/replaced_markers.npz
+      outlier_detection/outliers.npz
+    deps:
+    - path: processed_data/all_anim/inference_loop/outlier_detection/outliers.npz
+      md5: 3639faf3efe953b3be967264e0f15b05
+      size: 3496
+    - path: processed_data/all_anim/inference_loop/replacement/replaced_markers.npz
+      md5: 62056983c445a320a84c98bbb87dc941
+      size: 15079134
+    - path: source/advanced_filter.py
+      md5: e3845ee0939a288b717111b78758d02f
+      size: 3522
+    - path: source/filter_utils.py
+      md5: 3c2fd746ce8e3906517801d7bb4ee676
+      size: 1241
+    params:
+      params.yaml:
+        filter.fc: 5
+        filter.folder: filtered
+        filter.fs: 119.88
+        filter.output: markers.npz
+        filter.overlap:
+        filter.window: hamming
+        filter.window_size: 128
+        general.output_folder: processed_data
+        outlier_replacement.markers: replaced_markers.npz
+        version: all_anim
+    outs:
+    - path: processed_data/all_anim/inference_loop/filtered/markers.npz
+      md5: fb429d40bd8170b34976f285b64c54f6
+      size: 15084347
+  convert_to_global:
+    cmd: python source/convert_to_global.py inference_loop filtered/markers.npz F.npz
+      markers.npz
+    deps:
+    - path: processed_data/all_anim/inference_loop/data/F.npz
+      md5: 7e5a75600359b920293f3448933dfe10
+      size: 977096
+    - path: processed_data/all_anim/inference_loop/filtered/markers.npz
+      md5: fb429d40bd8170b34976f285b64c54f6
+      size: 15084347
+    - path: source/convert_to_local.py
+      md5: f8545714f10ecf21bab3840ef59b81c4
+      size: 1337
+    - path: source/transform.py
+      md5: ad951a56535221c0e03a3b0a85015773
+      size: 8713
+    params:
+      params.yaml:
+        convert_to_global.folder: global_reference
+        convert_to_global.global_markers: markers.npz
+        general.data_folder: data
+        general.output_folder: processed_data
+        get_root_motion.F: F.npz
+        version: all_anim
+    outs:
+    - path: processed_data/all_anim/inference_loop/global_reference/markers.npz
+      md5: a4d430492997b5c7a1ba28f60bb842c0
+      size: 9955689

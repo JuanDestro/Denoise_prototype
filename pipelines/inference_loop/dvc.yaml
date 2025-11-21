@@ -1,0 +1,172 @@
+
+vars:
+  - config.yaml
+  - ../../params.yaml
+
+stages:
+  make_copy:
+    cmd: mkdir ${general.output_folder}/${version}/inference_loop;
+         cp -r ${general.output_folder}/${version}/inference/* ${general.output_folder}/${version}/inference_loop;
+         rm -r ${general.output_folder}/${version}/inference_loop//${general.data_folder}/${generate_data.ds_folder};
+         rm -r ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.z_folder};
+         rm -r ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.unclean_markers};
+         rm -r ${general.output_folder}/${version}/inference_loop/${convert_to_local.folder};
+         rm -r ${general.output_folder}/${version}/inference_loop/${outlier_removal.folder};
+         rm -r ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${get_root_motion.F};
+         cp ${general.output_folder}/${version}/inference/${convert_to_global.folder}/${convert_to_global.global_markers}
+            ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.unclean_markers}
+    deps:
+      - ${general.output_folder}/${version}/inference/${general.data_folder}/${generate_data.characters}
+      - ${general.output_folder}/${version}/inference/${general.data_folder}/${generate_data.gaps}
+      - ${general.output_folder}/${version}/inference/${outlier_detection.folder}/${outlier_detection.outliers}
+      - ${general.output_folder}/${version}/inference/${outlier_detection.folder}/${outlier_detection.reference}
+      - ${general.output_folder}/${version}/inference/${pre_weighted_local.z_hat}
+      - ${general.output_folder}/${version}/inference/${convert_to_global.folder}/${convert_to_global.global_markers}
+    params:
+      - version
+      - general.output_folder
+    outs:
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.characters}
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.gaps}
+      - ${general.output_folder}/${version}/inference_loop/${outlier_detection.folder}/${outlier_detection.outliers}
+      - ${general.output_folder}/${version}/inference_loop/${outlier_detection.folder}/${outlier_detection.reference}
+      - ${general.output_folder}/${version}/inference_loop/${pre_weighted_local.z_hat}
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.unclean_markers}
+    wdir: ../../
+
+  get_root_motion:
+    cmd: python source/get_root_motion.py inference_loop ${get_rigid_body.rigid_body} ${generate_data.unclean_markers} train
+    deps:
+      - source/rigid_body_fitting.py
+      - source/get_root_motion.py
+      - source/loader.py
+      - source/transform.py
+      - ${database.t_pose_markers}
+      - ${database.t_pose_joints}
+      - ${general.output_folder}/${version}/train/${general.data_folder}/${get_rigid_body.rigid_body}
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.unclean_markers}
+    params:
+      - version
+      - general.output_folder
+      - general.data_folder
+      - database.t_pose_markers
+      - database.t_pose_joints
+      - get_root_motion.F
+      - get_rigid_body.rigid_body
+      - convert_to_global.global_markers
+    outs:
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${get_root_motion.F}
+    wdir: ../../
+
+  markers_to_local:
+    cmd: python source/convert_to_local.py inference_loop ${general.data_folder}/${generate_data.unclean_markers}
+      ${get_root_motion.F} ${convert_to_local.local_markers}
+    deps:
+      - source/convert_to_local.py
+      - source/transform.py
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.unclean_markers}
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${get_root_motion.F}
+    params:
+      - version
+      - general.output_folder
+      - general.data_folder
+      - convert_to_local.folder
+      - convert_to_global.global_markers
+      - generate_data.unclean_markers
+      - get_root_motion.F
+    outs:
+      - ${general.output_folder}/${version}/inference_loop/${convert_to_local.folder}/${convert_to_local.local_markers}
+    wdir: ../../
+
+  inference:
+    cmd: python source/inference_pytorch_unet.py ${convert_to_local.folder}/${convert_to_local.local_markers} ${pre_weighted_local.z_hat}
+         ${general.data_folder}/${generate_data.characters} inference_loop
+    deps:
+      - source/inference_pytorch_unet.py
+      - ${general.output_folder}/${version}/inference_loop/${convert_to_local.folder}/${convert_to_local.local_markers}
+      - ${general.output_folder}/${version}/inference_loop/${pre_weighted_local.z_hat}
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.characters}
+      - ${general.models_folder}/${version}
+      - ${general.scaler_folder}/${version}
+    params:
+      - version
+      - general.output_folder
+      - general.data_folder
+      - general.scaler_folder
+      - general.models_folder
+      - generate_data.characters
+      - convert_to_local.local_markers
+      - pre_weighted_local.z_hat
+      - pipelines/inference/config.yaml:
+        - inference.folder
+        - inference.output
+    outs:
+      - ${general.output_folder}/${version}/inference_loop/${inference.folder}/${inference.output}
+    wdir: ../../
+
+  outlier_replacement:
+    cmd: python source/outlier_replacement.py inference_loop ${generate_data.characters} ${convert_to_local.folder}/${convert_to_local.local_markers}
+         ${outlier_detection.folder}/${outlier_detection.outliers} ${inference.folder}/${inference.output}
+    deps:
+      - source/outlier_replacement.py
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${generate_data.characters}
+      - ${general.output_folder}/${version}/inference_loop/${convert_to_local.folder}/${convert_to_local.local_markers}
+      - ${general.output_folder}/${version}/inference_loop/${outlier_detection.folder}/${outlier_detection.outliers}
+      - ${general.output_folder}/${version}/inference_loop/${inference.folder}/${inference.output}
+    params:
+      - version
+      - general.output_folder
+      - general.data_folder
+      - generate_data.characters
+      - convert_to_local.local_markers
+      - outlier_detection.outliers
+      - outlier_replacement.folder
+      - outlier_replacement.markers
+      - pipelines/inference/config.yaml:
+            - inference.output
+    outs:
+      - ${general.output_folder}/${version}/inference_loop/${outlier_replacement.folder}/${outlier_replacement.markers}
+    wdir: ../../
+
+  filter:
+    cmd: python source/advanced_filter.py inference_loop ${outlier_replacement.folder}/${outlier_replacement.markers}
+         ${outlier_detection.folder}/${outlier_detection.outliers}
+    deps:
+      - source/advanced_filter.py
+      - source/filter_utils.py
+      - ${general.output_folder}/${version}/inference_loop/${outlier_replacement.folder}/${outlier_replacement.markers}
+      - ${general.output_folder}/${version}/inference_loop/${outlier_detection.folder}/${outlier_detection.outliers}
+    params:
+      - version
+      - general.output_folder
+      - filter.folder
+      - filter.output
+      - filter.window
+      - filter.window_size
+      - filter.overlap
+      - filter.fs
+      - filter.fc
+      - outlier_replacement.markers
+    outs:
+      - ${general.output_folder}/${version}/inference_loop/${filter.folder}/${filter.output}
+    wdir: ../../
+
+  convert_to_global:
+    cmd: python source/convert_to_global.py inference_loop ${filter.folder}/${filter.output} ${get_root_motion.F}
+         ${convert_to_global.global_markers}
+    deps:
+      - source/convert_to_local.py
+      - source/transform.py
+      - ${general.output_folder}/${version}/inference_loop/${filter.folder}/${filter.output}
+      - ${general.output_folder}/${version}/inference_loop/${general.data_folder}/${get_root_motion.F}
+    params:
+      - version
+      - general.output_folder
+      - general.data_folder
+      - convert_to_global.folder
+      - convert_to_global.global_markers
+      - get_root_motion.F
+    outs:
+      - ${general.output_folder}/${version}/inference_loop/${convert_to_global.folder}/${convert_to_global.global_markers}
+    wdir: ../../
+

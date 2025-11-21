@@ -1,0 +1,43 @@
+schema: '2.0'
+stages:
+  export:
+    cmd: python source/export_c3d.py processed_data/all_anim/inference_loop/global_reference/markers.npz
+      processed_data/all_anim/train/data/labels.npz
+    deps:
+    - path: processed_data/all_anim/inference_loop/global_reference/markers.npz
+      md5: a4d430492997b5c7a1ba28f60bb842c0
+      size: 9955689
+    - path: processed_data/all_anim/train/data/labels.npz
+      md5: 193b4e93eba6bfce3a9d0493e4a6717b
+      size: 621
+    - path: processed_data/all_anim/train/data/labels_joints.npz
+      md5: e37c72270e53e4b3de77e3739392a8aa
+      size: 396
+    - path: source/export_c3d.py
+      md5: 0d983a6e9b984a418df23a307368969e
+      size: 1106
+    - path: source/loader.py
+      md5: 416c867ae088dd6189c1161cde6310fb
+      size: 6837
+    params:
+      pipelines/export/config.yaml:
+        export.end:
+        - 1373
+        - 2050
+        - 3875
+        - 5984
+        - 7761
+        - 10705
+        export.folder: exports
+        export.start:
+        - 0
+        - 1373
+        - 2050
+        - 3875
+        - 5984
+        - 7761
+    outs:
+    - path: exports
+      md5: 81d2c469b7ce39d2f8fca233545d5dd0.dir
+      size: 277718976
+      nfiles: 162

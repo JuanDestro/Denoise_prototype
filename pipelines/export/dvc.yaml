@@ -1,0 +1,23 @@
+
+stages:
+  export:
+    vars:
+      - params.yaml
+      - pipelines/export/config.yaml
+    cmd: python source/export_c3d.py ${general.output_folder}/${version}/inference_loop/${convert_to_global.folder}/${convert_to_global.global_markers}
+         ${general.output_folder}/${version}/train/${general.data_folder}/labels.npz
+    deps:
+      - source/export_c3d.py
+      - source/loader.py
+      - ${general.output_folder}/${version}/train/${general.data_folder}/labels.npz
+      - ${general.output_folder}/${version}/train/${general.data_folder}/labels_joints.npz
+      - ${general.output_folder}/${version}/inference_loop/${convert_to_global.folder}/${convert_to_global.global_markers}
+    params:
+      - pipelines/export/config.yaml:
+        - export.folder
+        - export.start
+        - export.end
+    outs:
+      - ${export.folder}:
+          persist: true
+    wdir: ../../
